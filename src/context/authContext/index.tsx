@@ -15,7 +15,7 @@ import {
   signOut,
   type User,
 } from "@firebase/auth";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 
 import {
   IAuthContext,
@@ -45,8 +45,6 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [error, setError] = useState<string | null>(null);
 
   const isAuthenticated = !!user;
-
-  const queryClient = useQueryClient();
 
   const handleLoadTokens = async () => {
     setIsLoading(true);
