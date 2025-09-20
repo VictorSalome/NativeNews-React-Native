@@ -1,17 +1,18 @@
+import React, { useCallback, useMemo, useState } from "react";
+
 import { CategoryFilter } from "@/components/CategoryFilter";
+import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { NewsCard } from "@/components/NewsCard";
+import { NewsEmpty } from "@/components/NewsEmpty";
 import { NewsHeader } from "@/components/NewsHeader";
 import { NewsSearchBar } from "@/components/NewsSearchBar";
 import { useThemeContext } from "@/context/themeContext";
-
-import { LoadingIndicator } from "@/components/LoadingIndicator";
-import { NewsEmpty } from "@/components/NewsEmpty";
 import type { IArticle } from "@/hooks/api/news/requests/types";
 import { useNewsByCategory } from "@/hooks/api/news/useNewsByCategory";
 import { useNewsBySearch } from "@/hooks/api/news/useNewsBySearch";
 import { router } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const categories = [
@@ -23,11 +24,53 @@ const categories = [
 
 export default function News() {
   const { isDarkMode } = useThemeContext();
-  const [selectedCategory, setSelectedCategory] = useState("geral");
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [actualSearchTerm, setActualSearchTerm] = useState("");
   const [showSearchBar, setShowSearchBar] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("geral");
+
+  const pan = Gesture.Pan()
+    .onUpdate((event) => {
+      const isHorizontalGesture =
+        Math.abs(event.translationX) > Math.abs(event.translationY * 1.5);
+      if (!isHorizontalGesture) {
+        return;
+      }
+    })
+    .onEnd((event) => {
+      try {
+        const isHorizontalGesture =
+          Math.abs(event.translationX) > Math.abs(event.translationY * 1.5);
+        const hasEnoughDistance = Math.abs(event.translationX) > 80;
+
+        if (!isHorizontalGesture || !hasEnoughDistance) {
+          return;
+        }
+
+        const currentIndex = categories.findIndex(
+          (c) => c.id === selectedCategory,
+        );
+
+        if (currentIndex === -1) {
+          return;
+        }
+
+        if (event.translationX > 80) {
+          const newIndex = Math.max(0, currentIndex - 1);
+          setSelectedCategory(categories[newIndex].id);
+        } else if (event.translationX < -80) {
+          const newIndex = Math.min(categories.length - 1, currentIndex + 1);
+          setSelectedCategory(categories[newIndex].id);
+        }
+      } catch (error) {
+        console.warn("Error in pan gesture:", error);
+      }
+    })
+    .runOnJS(true)
+    .minDistance(15)
+    .failOffsetY([-40, 40])
+    .activeOffsetX([-20, 20]);
 
   const selectorFilter = useMemo<Record<string, string>>(
     () => ({
@@ -36,7 +79,7 @@ export default function News() {
       esportes: "sports",
       mundo: "world",
     }),
-    [selectedCategory],
+    [],
   );
 
   const categoryTags = useMemo(
@@ -64,7 +107,14 @@ export default function News() {
   };
 
   const handleCategorySelect = (category: string) => {
-    setSelectedCategory(category);
+    try {
+      const categoryExists = categories.some((c) => c.id === category);
+      if (categoryExists) {
+        setSelectedCategory(category);
+      }
+    } catch (error) {
+      console.warn("Error selecting category:", error);
+    }
   };
 
   const onRefresh = useCallback(async () => {
@@ -74,7 +124,8 @@ export default function News() {
   }, [fetchNews]);
 
   const handleArticlePress = (article: IArticle) => {
-    console.log("Navegando para artigo:", article);
+    // TODO: Navigate to article detail page
+    // router.push(`/article/${article.id}`);
   };
 
   const displayData =
@@ -97,75 +148,79 @@ export default function News() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
-      <View className="bg-surface dark:bg-surface-dark px-4 py-4 border-b border-gray-200 dark:border-gray-800">
-        <NewsHeader
-          onPress={() => router.back()}
-          isDarkMode={isDarkMode}
-          showSearchBar={showSearchBar}
-          setShowSearchBar={setShowSearchBar}
-        />
-      </View>
-
-      {showSearchBar ? (
-        <View className="bg-surface dark:bg-surface-dark px-4 pb-3">
-          <NewsSearchBar
+    <GestureDetector gesture={pan}>
+      <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
+        <View className="bg-surface dark:bg-surface-dark px-4 py-4 border-b border-gray-200 dark:border-gray-800">
+          <NewsHeader
+            onPress={() => router.back()}
             isDarkMode={isDarkMode}
-            searchQuery={searchQuery}
             showSearchBar={showSearchBar}
-            setSearchQuery={setSearchQuery}
-            setActualSearchTerm={setActualSearchTerm}
-            onSearch={handleSearch}
+            setShowSearchBar={setShowSearchBar}
           />
         </View>
-      ) : null}
 
-      <View className="bg-surface dark:bg-surface-dark px-4 py-3">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingRight: 20 }}
-        >
-          <CategoryFilter
-            categories={categories}
-            onCategorySelect={setSelectedCategory}
-            selectedCategory={selectedCategory}
-          />
-        </ScrollView>
-      </View>
-
-      {newsLoading || searchLoading ? (
-        <LoadingIndicator color="#4FA6BB" size={"large"} />
-      ) : (
-        <FlatList
-          data={displayData}
-          renderItem={({ item }) => (
-            <NewsCard
-              article={item}
+        {showSearchBar ? (
+          <View className="bg-surface dark:bg-surface-dark px-4 pb-3">
+            <NewsSearchBar
               isDarkMode={isDarkMode}
-              handleArticlePress={(article: IArticle) =>
-                handleArticlePress(article)
-              }
+              searchQuery={searchQuery}
+              showSearchBar={showSearchBar}
+              setSearchQuery={setSearchQuery}
+              setActualSearchTerm={setActualSearchTerm}
+              onSearch={handleSearch}
             />
-          )}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          keyExtractor={(item) => item.url}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={["#4FA6BB"]}
-              tintColor={"#4FA6BB"}
+          </View>
+        ) : null}
+
+        <View className="bg-surface dark:bg-surface-dark px-4 py-3">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingRight: 20 }}
+            scrollEnabled={true}
+          >
+            <CategoryFilter
+              categories={categories}
+              onCategorySelect={handleCategorySelect}
+              selectedCategory={selectedCategory}
             />
-          }
-          ListEmptyComponent={
-            <NewsEmpty searchQuery={searchQuery} isDarkMode={isDarkMode} />
-          }
-        />
-      )}
-    </SafeAreaView>
+          </ScrollView>
+        </View>
+
+        {newsLoading || searchLoading ? (
+          <LoadingIndicator color="#4FA6BB" size={"large"} />
+        ) : (
+          <FlatList
+            data={displayData}
+            renderItem={({ item }) => (
+              <NewsCard
+                article={item}
+                isDarkMode={isDarkMode}
+                handleArticlePress={(article: IArticle) =>
+                  handleArticlePress(article)
+                }
+              />
+            )}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            keyExtractor={(item) => item.url}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingTop: 16, paddingBottom: 100 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={["#4FA6BB"]}
+                tintColor={"#4FA6BB"}
+              />
+            }
+            ListEmptyComponent={
+              <NewsEmpty searchQuery={searchQuery} isDarkMode={isDarkMode} />
+            }
+            scrollEnabled={true}
+          />
+        )}
+      </SafeAreaView>
+    </GestureDetector>
   );
 }
