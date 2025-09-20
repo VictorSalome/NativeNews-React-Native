@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -46,7 +47,51 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const isAuthenticated = !!user;
 
-  const handleLoadTokens = async () => {
+  const handleRefreshAccessToken = useCallback(async (): Promise<boolean> => {
+    try {
+      if (user) {
+        const newAccessToken = await user.getIdToken(true);
+        const expiresAt = Date.now() + 1800 * 1000; // 30 minutes
+
+        await saveSecureItem("accessToken", newAccessToken);
+        await saveSecureItem("expiresAt", expiresAt.toString());
+        setTokens((prevTokens) => ({
+          ...prevTokens,
+          accessToken: newAccessToken,
+          expiresAt,
+        }));
+        return true;
+      } else if (tokens.refreshToken) {
+        const currentUser = auth.currentUser;
+
+        if (currentUser) {
+          const newAccessToken = await currentUser.getIdToken(true);
+          const expiresAt = Date.now() + 1800 * 1000; // 30 minutes
+
+          await saveSecureItem("accessToken", newAccessToken);
+          await saveSecureItem("expiresAt", expiresAt.toString());
+
+          setUser(currentUser);
+          setTokens((prevTokens) => ({
+            ...prevTokens,
+            accessToken: newAccessToken,
+            expiresAt,
+          }));
+
+          return true;
+        }
+      }
+
+      await handleClearAuthData();
+      return false;
+    } catch (error) {
+      console.error("Error refreshing token:", error);
+      await handleClearAuthData();
+      return false;
+    }
+  }, [user, tokens.refreshToken]);
+
+  const handleLoadTokens = useCallback(async () => {
     setIsLoading(true);
     try {
       const accessToken = await getSecureItem("accessToken");
@@ -77,7 +122,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
             } else {
               const refreshResult = await handleRefreshAccessToken();
               if (refreshResult) {
-                setUser(refreshResult.user);
+                setUser(auth.currentUser);
               }
             }
           } catch (error) {
@@ -92,11 +137,11 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [handleRefreshAccessToken]);
 
   useEffect(() => {
     handleLoadTokens();
-  }, []);
+  }, [handleLoadTokens]);
 
   const handleSaveAuthData = async (
     user: User,
@@ -191,50 +236,6 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
     },
   });
 
-  const handleRefreshAccessToken = async (): Promise<boolean> => {
-    try {
-      if (user) {
-        const newAccessToken = await user.getIdToken(true);
-        const expiresAt = Date.now() + 1800 * 1000; // 30 minutes
-
-        await saveSecureItem("accessToken", newAccessToken);
-        await saveSecureItem("expiresAt", expiresAt.toString());
-        setTokens((prevTokens) => ({
-          ...prevTokens,
-          accessToken: newAccessToken,
-          expiresAt,
-        }));
-        return true;
-      } else if (tokens.refreshToken) {
-        const currentUser = auth.currentUser;
-
-        if (currentUser) {
-          const newAccessToken = await currentUser.getIdToken(true);
-          const expiresAt = Date.now() + 1800 * 1000; // 30 minutes
-
-          await saveSecureItem("accessToken", newAccessToken);
-          await saveSecureItem("expiresAt", expiresAt.toString());
-
-          setUser(currentUser);
-          setTokens((prevTokens) => ({
-            ...prevTokens,
-            accessToken: newAccessToken,
-            expiresAt,
-          }));
-
-          return true;
-        }
-      }
-
-      await handleClearAuthData();
-      return false;
-    } catch (error) {
-      console.error("Error refreshing token:", error);
-      await handleClearAuthData();
-      return false;
-    }
-  };
-
   useEffect(() => {
     const interval = setInterval(
       () => {
@@ -251,7 +252,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
       5 * 60 * 1000,
     ); // Verificar a cada 5 minutos
     return () => clearInterval(interval);
-  }, [tokens]);
+  }, [tokens, handleRefreshAccessToken]);
 
   const handleAuthOperation = async <T,>(
     operation: () => Promise<T>,
