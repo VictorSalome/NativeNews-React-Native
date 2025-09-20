@@ -9,6 +9,8 @@ import AuthProvider from "../context/authContext";
 import { OnboardingProvider } from "../context/onboardContext";
 import { ThemeProvider } from "../context/themeContext";
 
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
@@ -18,9 +20,11 @@ export default function RootLayout() {
         <OnboardingProvider>
           <ThemeProvider>
             <SafeAreaProvider>
-              <StatusBar style="dark" />
-              <Slot />
-              <Toast />
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <StatusBar style="dark" />
+                <Slot />
+                <Toast />
+              </GestureHandlerRootView>
             </SafeAreaProvider>
           </ThemeProvider>
         </OnboardingProvider>
