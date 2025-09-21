@@ -34,11 +34,7 @@ export default function Home() {
   const { label, latestNews, noNews, viewAll, loadingNews } =
     DashboardTexts.Home;
 
-  const {
-    location,
-    getCurrentLocation,
-    loading: locationLoading,
-  } = useLocation();
+  const { location, getCurrentLocation, locationLoading } = useLocation();
 
   const { latitude, longitude } = location || {};
 
