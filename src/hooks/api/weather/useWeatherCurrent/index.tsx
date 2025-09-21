@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchCurrentWeather } from "../requests";
+import { fetchCurrentWeather } from "./requests";
 
 export const useWeatherCurrent = (lat: number, lon: number) => {
   return useQuery({
