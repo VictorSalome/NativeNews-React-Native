@@ -52,9 +52,9 @@ export function formatWeather(
 
   // Incluindo cidade
   const cidade = {
-    id: data.city.id,
     nome: data.city.name,
-    coord: data.city.coord,
+    lat: data.city.coord.lat,
+    lon: data.city.coord.lon,
   };
 
   return { atual, previsao, cidade };
