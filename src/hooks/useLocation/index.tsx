@@ -7,7 +7,7 @@ import { LocationData } from "./types";
 const useLocation = () => {
   const [location, setLocation] = useState<LocationData | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [locationLoading, setLocationLoading] = useState(true);
   const [refetch, setRefetch] = useState(false);
 
   const getCurrentLocation = useCallback(async () => {
@@ -16,7 +16,7 @@ const useLocation = () => {
 
       if (status !== "granted") {
         setErrorMsg("Permissão de localização negada");
-        setLoading(false);
+        setLocationLoading(false);
         return;
       }
       const currentLocation = await Location.getCurrentPositionAsync({
@@ -35,7 +35,7 @@ const useLocation = () => {
       console.error("Erro ao obter localização:", error);
       setErrorMsg("Erro ao obter localização");
     } finally {
-      setLoading(false);
+      setLocationLoading(false);
     }
   }, [refetch]);
 
@@ -43,7 +43,7 @@ const useLocation = () => {
     getCurrentLocation();
   }, []);
 
-  return { location, errorMsg, loading, getCurrentLocation };
+  return { location, errorMsg, locationLoading, getCurrentLocation };
 };
 
 export default useLocation;
