@@ -1,5 +1,8 @@
 import React, { useMemo, useState } from "react";
 
+import { LoadingIndicator } from "@/components/LoadingIndicator";
+import { useWeatherCombined } from "@/hooks/api/weather/useWeatherCombined";
+import useLocation from "@/hooks/useLocation";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -122,6 +125,11 @@ function getWeatherIcon(condition: string, size: number = 24) {
 
 export default function Weather() {
   const [refreshing, setRefreshing] = useState(false);
+  const { location, locationLoading } = useLocation();
+
+  const { latitude, longitude } = location || {};
+  console.log("longitude", longitude);
+  console.log("latitude", latitude);
 
   // const dateText = useMemo(() => {
   //   const now = new Date();
@@ -131,6 +139,13 @@ export default function Weather() {
   //     month: "long",
   //   });
   // }, []);
+
+  const {
+    data: weather,
+    isLoading,
+    isError,
+    refetch,
+  } = useWeatherCombined(latitude!, longitude!);
 
   const gradient = useWeatherGradient(currentWeatherMock.condition);
 
@@ -143,132 +158,94 @@ export default function Weather() {
     }, 2000);
   }, []);
 
-  // Componente do header simplificado
-  const renderHeader = () => (
-    <View className="bg-surface dark:bg-surface-dark px-4 py-3">
-      <View className="flex-row items-center justify-center">
-        <Text className="text-lg font-semibold text-text-base dark:text-text-base-dark">
-          Clima
-        </Text>
-      </View>
-    </View>
-  );
+  if (locationLoading) {
+    return <LoadingIndicator />;
+  }
 
   // Componente da visão geral do clima atual
-  const renderCurrentWeather = () => (
-    <LinearGradient
-      colors={gradient}
-      className="mx-4 mt-4 rounded-2xl p-6"
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-        elevation: 8,
-        borderRadius: 24,
-      }}
-    >
-      {/* Localização */}
-      <View className="flex-row items-center justify-center mb-4">
-        <Ionicons name="location" size={20} color="#374151" />
-        <Text className="text-lg font-bold text-black/90 ml-2">
-          {currentWeatherMock.city}, {currentWeatherMock.state}
-        </Text>
-      </View>
+  // Componente da visão geral do clima atual
+  const renderCurrentWeather = () => {
+    if (!Weather) return null;
 
-      {/* Temperatura e ícone */}
-      <View className="items-center mb-4">
-        {getWeatherIcon(currentWeatherMock.condition, 64)}
-        <Text className="text-6xl font-black text-center text-black/90 mt-2">
-          {currentWeatherMock.temperature}°C
-        </Text>
-        <Text className="text-lg font-medium text-black/75 mt-1">
-          {currentWeatherMock.description}
-        </Text>
-      </View>
-
-      {/* Detalhes adicionais em grade */}
-      <View className="flex-row flex-wrap justify-between">
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <Ionicons name="thermometer-outline" size={16} color="#374151" />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Sensação
-            </Text>
-          </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.feelsLike}°C
+    return (
+      <LinearGradient
+        colors={gradient}
+        className="mx-4 mt-4 rounded-2xl p-6"
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 8,
+          borderRadius: 24,
+        }}
+      >
+        {/* Localização */}
+        <View className="flex-row items-center justify-center mb-4">
+          <Ionicons name="location" size={20} color="#374151" />
+          <Text className="text-lg font-bold text-black/90 ml-2">
+            {weather?.cidade?.nome}
           </Text>
         </View>
 
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <Ionicons name="water-outline" size={16} color="#374151" />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Umidade
-            </Text>
-          </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.humidity}%
+        {/* Temperatura e ícone */}
+        <View className="items-center mb-4">
+          {getWeatherIcon(weather?.atual?.descricao || "", 64)}
+          <Text className="text-6xl font-black text-center text-black/90 mt-2">
+            {weather?.atual?.temperatura}°C
+          </Text>
+          <Text className="text-lg font-medium text-black/75 mt-1">
+            {weather?.atual?.descricao}
           </Text>
         </View>
 
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <MaterialCommunityIcons
-              name="weather-windy"
-              size={16}
-              color="#374151"
-            />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Vento
+        {/* Detalhes adicionais em grade */}
+        <View className="flex-row flex-wrap justify-between">
+          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
+            <View className="flex-row items-center mb-1">
+              <Ionicons name="thermometer-outline" size={16} color="#374151" />
+              <Text className="text-xs text-black/60 ml-1 font-medium">
+                Sensação
+              </Text>
+            </View>
+            <Text className="text-sm font-bold text-black/90">
+              {weather?.atual?.sensacao}°C
             </Text>
           </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.windSpeed} km/h
-          </Text>
-        </View>
 
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <MaterialCommunityIcons name="gauge" size={16} color="#374151" />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Pressão
+          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
+            <View className="flex-row items-center mb-1">
+              <Ionicons name="water-outline" size={16} color="#374151" />
+              <Text className="text-xs text-black/60 ml-1 font-medium">
+                Umidade
+              </Text>
+            </View>
+            <Text className="text-sm font-bold text-black/90">
+              {weather?.atual?.umidade}%
             </Text>
           </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.pressure} hPa
-          </Text>
-        </View>
 
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <Ionicons name="eye-outline" size={16} color="#374151" />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Visibilidade
+          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
+            <View className="flex-row items-center mb-1">
+              <MaterialCommunityIcons
+                name="weather-windy"
+                size={16}
+                color="#374151"
+              />
+              <Text className="text-xs text-black/60 ml-1 font-medium">
+                Vento
+              </Text>
+            </View>
+            <Text className="text-sm font-bold text-black/90">
+              {weather?.atual?.vento} km/h
             </Text>
           </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.visibility} km
-          </Text>
         </View>
-
-        <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-          <View className="flex-row items-center mb-1">
-            <Ionicons name="sunny-outline" size={16} color="#374151" />
-            <Text className="text-xs text-black/60 ml-1 font-medium">
-              Pôr do Sol
-            </Text>
-          </View>
-          <Text className="text-sm font-bold text-black/90">
-            {currentWeatherMock.sunset}
-          </Text>
-        </View>
-      </View>
-    </LinearGradient>
-  );
+      </LinearGradient>
+    );
+  };
 
   // Componente da previsão horária
   const renderHourlyForecast = () => (
@@ -310,50 +287,51 @@ export default function Weather() {
   );
 
   // Componente da previsão semanal
-  const renderWeeklyForecast = () => (
-    <View className="mt-6 px-4">
-      <Text className="text-xl font-bold text-text-base dark:text-text-base-dark mb-4">
-        Previsão para 7 Dias
-      </Text>
-      <View className="bg-surface dark:bg-surface-dark rounded-2xl border border-border dark:border-border-dark overflow-hidden">
-        {weeklyForecastMock.map((item, index) => (
-          <View
-            key={index}
-            className={`flex-row items-center justify-between p-4 ${
-              index !== weeklyForecastMock.length - 1
-                ? "border-b border-border dark:border-border-dark"
-                : ""
-            }`}
-          >
-            <View className="flex-1">
-              <Text className="text-base font-medium text-text-base dark:text-text-base-dark">
-                {item.day}
-              </Text>
-            </View>
+  const renderWeeklyForecast = () => {
+    if (!weather) return null;
 
-            <View className="flex-row items-center flex-1 justify-center">
-              {getWeatherIcon(item.condition, 28)}
-            </View>
+    return (
+      <View className="mt-6 px-4">
+        <Text className="text-xl font-bold text-text-base dark:text-text-base-dark mb-4">
+          Previsão para 5 Dias
+        </Text>
+        <View className="bg-surface dark:bg-surface-dark rounded-2xl border border-border dark:border-border-dark overflow-hidden">
+          {weather.previsao.map((item, index) => (
+            <View
+              key={item.data}
+              className={`flex-row items-center justify-between p-4 ${
+                index !== weather.previsao.length - 1
+                  ? "border-b border-border dark:border-border-dark"
+                  : ""
+              }`}
+            >
+              <View className="flex-1">
+                <Text className="text-base font-medium text-text-base dark:text-text-base-dark">
+                  {item.data}
+                </Text>
+              </View>
 
-            <View className="flex-1 flex-row justify-end items-center">
-              <Text className="text-base font-bold text-text-base dark:text-text-base-dark mr-2">
-                {item.maxTemp}°
-              </Text>
-              <Text className="text-base text-text-muted dark:text-text-muted-dark">
-                {item.minTemp}°
-              </Text>
+              <View className="flex-row items-center flex-1 justify-center">
+                {getWeatherIcon(item.descricao, 28)}
+              </View>
+
+              <View className="flex-1 flex-row justify-end items-center">
+                <Text className="text-base font-bold text-text-base dark:text-text-base-dark mr-2">
+                  {item.temp_max}°
+                </Text>
+                <Text className="text-base text-text-muted dark:text-text-muted-dark">
+                  {item.temp_min}°
+                </Text>
+              </View>
             </View>
-          </View>
-        ))}
+          ))}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
-      {/* Header */}
-      {renderHeader()}
-
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 100 }}
