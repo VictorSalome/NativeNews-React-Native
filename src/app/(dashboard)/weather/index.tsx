@@ -1,122 +1,38 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 
+import { HourlyForecast } from "@/components/HourlyForecast";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
+import { WeatherInfoCard } from "@/components/WeatherInfoCard";
 import { useWeatherCombined } from "@/hooks/api/weather/useWeatherCombined";
 import useLocation from "@/hooks/useLocation";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { LinearGradient } from "expo-linear-gradient";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// Dados mockados do clima atual
-const currentWeatherMock = {
-  city: "São Paulo",
-  state: "SP",
-  condition: "partly-cloudy" as
-    | "sunny"
-    | "cloudy"
-    | "rain"
-    | "partly-cloudy"
-    | "night",
-  temperature: 24,
-  description: "Parcialmente Nublado",
-  feelsLike: 26,
-  humidity: 60,
-  windSpeed: 15,
-  pressure: 1013,
-  visibility: 10,
-  sunrise: "06:30",
-  sunset: "18:30",
-};
-
-// Dados mockados da previsão horária
-const hourlyForecastMock = [
-  { time: "14h", temperature: 25, condition: "sunny" },
-  { time: "15h", temperature: 24, condition: "partly-cloudy" },
-  { time: "16h", temperature: 23, condition: "cloudy" },
-  { time: "17h", temperature: 22, condition: "cloudy" },
-  { time: "18h", temperature: 20, condition: "rain" },
-  { time: "19h", temperature: 18, condition: "rain" },
-  { time: "20h", temperature: 17, condition: "night" },
-  { time: "21h", temperature: 16, condition: "night" },
-];
-
-// Dados mockados da previsão de 7 dias
-const weeklyForecastMock = [
-  {
-    day: "Sábado",
-    condition: "sunny",
-    maxTemp: 28,
-    minTemp: 19,
-  },
-  {
-    day: "Domingo",
-    condition: "rain",
-    maxTemp: 17,
-    minTemp: 14,
-  },
-  {
-    day: "Segunda-feira",
-    condition: "partly-cloudy",
-    maxTemp: 22,
-    minTemp: 16,
-  },
-  {
-    day: "Terça-feira",
-    condition: "sunny",
-    maxTemp: 25,
-    minTemp: 18,
-  },
-  {
-    day: "Quarta-feira",
-    condition: "cloudy",
-    maxTemp: 21,
-    minTemp: 15,
-  },
-  {
-    day: "Quinta-feira",
-    condition: "rain",
-    maxTemp: 19,
-    minTemp: 13,
-  },
-  {
-    day: "Sexta-feira",
-    condition: "sunny",
-    maxTemp: 26,
-    minTemp: 17,
-  },
-];
-
-// Hook para gradientes baseados na condição climática
-const WEATHER_GRADIENTS = {
-  rain: ["#4F6D7A", "#C0D6DF"] as const, // azul chuvoso
-  cloudy: ["#8BA4B1", "#E1EBF0"] as const, // nublado
-  night: ["#0F2027", "#203A43"] as const, // noite
-  "partly-cloudy": ["#87CEEB", "#E0F6FF"] as const, // parcialmente nublado
-  sunny: ["#9DD4F6", "#F7D4A9"] as const, // ensolarado
-} as const;
-
-function useWeatherGradient(condition: typeof currentWeatherMock.condition) {
-  return useMemo(() => {
-    return WEATHER_GRADIENTS[condition] || WEATHER_GRADIENTS.sunny;
-  }, [condition]);
-}
-
-// Função para obter ícone baseado na condição
-function getWeatherIcon(condition: string, size: number = 24) {
+export function getWeatherIcon(
+  condition: string,
+  size: number = 24,
+): React.ReactElement {
   const iconColor = "#F6C453";
 
-  switch (condition) {
+  switch (condition.toLowerCase()) {
     case "sunny":
+    case "ensolarado":
+    case "sol":
       return <Ionicons name="sunny" size={size} color={iconColor} />;
     case "cloudy":
+    case "nublado":
+    case "nuvens":
       return <Ionicons name="cloudy" size={size} color="#9CA3AF" />;
     case "rain":
+    case "chuva":
+    case "chuvoso":
       return <Ionicons name="rainy" size={size} color="#60A5FA" />;
     case "partly-cloudy":
+    case "parcialmente nublado":
       return <Ionicons name="partly-sunny" size={size} color={iconColor} />;
     case "night":
+    case "noite":
       return <Ionicons name="moon" size={size} color="#A78BFA" />;
     default:
       return <Ionicons name="sunny" size={size} color={iconColor} />;
@@ -128,17 +44,6 @@ export default function Weather() {
   const { location, locationLoading } = useLocation();
 
   const { latitude, longitude } = location || {};
-  console.log("longitude", longitude);
-  console.log("latitude", latitude);
-
-  // const dateText = useMemo(() => {
-  //   const now = new Date();
-  //   return now.toLocaleDateString("pt-BR", {
-  //     weekday: "long",
-  //     day: "numeric",
-  //     month: "long",
-  //   });
-  // }, []);
 
   const {
     data: weather,
@@ -147,12 +52,9 @@ export default function Weather() {
     refetch,
   } = useWeatherCombined(latitude!, longitude!);
 
-  const gradient = useWeatherGradient(currentWeatherMock.condition);
-
-  // Função para atualizar dados do clima
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
-    // Simula uma requisição à API
+
     setTimeout(() => {
       setRefreshing(false);
     }, 2000);
@@ -162,131 +64,6 @@ export default function Weather() {
     return <LoadingIndicator />;
   }
 
-  // Componente da visão geral do clima atual
-  // Componente da visão geral do clima atual
-  const renderCurrentWeather = () => {
-    if (!Weather) return null;
-
-    return (
-      <LinearGradient
-        colors={gradient}
-        className="mx-4 mt-4 rounded-2xl p-6"
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-          elevation: 8,
-          borderRadius: 24,
-        }}
-      >
-        {/* Localização */}
-        <View className="flex-row items-center justify-center mb-4">
-          <Ionicons name="location" size={20} color="#374151" />
-          <Text className="text-lg font-bold text-black/90 ml-2">
-            {weather?.cidade?.nome}
-          </Text>
-        </View>
-
-        {/* Temperatura e ícone */}
-        <View className="items-center mb-4">
-          {getWeatherIcon(weather?.atual?.descricao || "", 64)}
-          <Text className="text-6xl font-black text-center text-black/90 mt-2">
-            {weather?.atual?.temperatura}°C
-          </Text>
-          <Text className="text-lg font-medium text-black/75 mt-1">
-            {weather?.atual?.descricao}
-          </Text>
-        </View>
-
-        {/* Detalhes adicionais em grade */}
-        <View className="flex-row flex-wrap justify-between">
-          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-            <View className="flex-row items-center mb-1">
-              <Ionicons name="thermometer-outline" size={16} color="#374151" />
-              <Text className="text-xs text-black/60 ml-1 font-medium">
-                Sensação
-              </Text>
-            </View>
-            <Text className="text-sm font-bold text-black/90">
-              {weather?.atual?.sensacao}°C
-            </Text>
-          </View>
-
-          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-            <View className="flex-row items-center mb-1">
-              <Ionicons name="water-outline" size={16} color="#374151" />
-              <Text className="text-xs text-black/60 ml-1 font-medium">
-                Umidade
-              </Text>
-            </View>
-            <Text className="text-sm font-bold text-black/90">
-              {weather?.atual?.umidade}%
-            </Text>
-          </View>
-
-          <View className="w-[48%] bg-white/20 rounded-lg p-3 mb-3">
-            <View className="flex-row items-center mb-1">
-              <MaterialCommunityIcons
-                name="weather-windy"
-                size={16}
-                color="#374151"
-              />
-              <Text className="text-xs text-black/60 ml-1 font-medium">
-                Vento
-              </Text>
-            </View>
-            <Text className="text-sm font-bold text-black/90">
-              {weather?.atual?.vento} km/h
-            </Text>
-          </View>
-        </View>
-      </LinearGradient>
-    );
-  };
-
-  // Componente da previsão horária
-  const renderHourlyForecast = () => (
-    <View className="mt-6">
-      <Text className="text-xl font-bold text-text-base dark:text-text-base-dark px-4 mb-4">
-        Previsão por Hora
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
-      >
-        <View className="flex-row gap-3">
-          {hourlyForecastMock.map((item, index) => (
-            <View
-              key={index}
-              className="bg-surface dark:bg-surface-dark rounded-2xl p-4 items-center border border-border dark:border-border-dark"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: 0.1,
-                shadowRadius: 4,
-                elevation: 3,
-                minWidth: 80,
-              }}
-            >
-              <Text className="text-sm font-medium text-text-base dark:text-text-base-dark mb-2">
-                {item.time}
-              </Text>
-              <View className="mb-2">{getWeatherIcon(item.condition, 32)}</View>
-              <Text className="text-lg font-bold text-text-base dark:text-text-base-dark">
-                {item.temperature}°
-              </Text>
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-    </View>
-  );
-
-  // Componente da previsão semanal
   const renderWeeklyForecast = () => {
     if (!weather) return null;
 
@@ -296,11 +73,11 @@ export default function Weather() {
           Previsão para 5 Dias
         </Text>
         <View className="bg-surface dark:bg-surface-dark rounded-2xl border border-border dark:border-border-dark overflow-hidden">
-          {weather.previsao.map((item, index) => (
+          {weather?.proximosDias.map((item, index) => (
             <View
-              key={item.data}
+              key={item.descricao}
               className={`flex-row items-center justify-between p-4 ${
-                index !== weather.previsao.length - 1
+                index !== weather.proximosDias.length - 1
                   ? "border-b border-border dark:border-border-dark"
                   : ""
               }`}
@@ -344,11 +121,10 @@ export default function Weather() {
           />
         }
       >
-        {/* Visão Geral do Clima Atual */}
-        {renderCurrentWeather()}
+        <WeatherInfoCard weather={weather} />
 
         {/* Previsão Horária */}
-        {renderHourlyForecast()}
+        <HourlyForecast weather={weather} />
 
         {/* Previsão Semanal */}
         {renderWeeklyForecast()}
