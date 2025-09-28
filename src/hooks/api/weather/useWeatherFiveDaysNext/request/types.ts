@@ -85,23 +85,40 @@ export interface IWeatherAtual {
   icone: string;
   umidade: number;
   vento: number;
+  temperaturaMinima: number;
+  ventoDirecao: number;
+  rajadas: number | null;
+  pressao: number;
+  nebulosidade: number;
 }
 
 export interface IWeatherPrevisao {
-  data: string;
+  data: string; // dia (YYYY-MM-DD)
   temp_min: number;
   temp_max: number;
   descricao: string;
+  icone: string;
+}
+
+export interface IWeatherTresHoras {
+  data: string; // "2025-09-22 03:00:00"
+  temperatura: number;
+  descricao: string;
+  icone: string;
+  umidade: number;
+  vento: number;
 }
 
 export interface ICidade {
   nome: string;
   lat: number;
   lon: number;
+  pais: string;
 }
 
 export interface IWeatherData {
   cidade: ICidade;
   atual: IWeatherAtual;
-  previsao: IWeatherPrevisao[];
+  porHora: IWeatherTresHoras[];
+  proximosDias: IWeatherPrevisao[];
 }
