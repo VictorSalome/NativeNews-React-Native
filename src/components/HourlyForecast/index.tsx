@@ -18,7 +18,7 @@ export const HourlyForecast = ({ weather }: IHourlyForecastProps) => {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 16 }}
       >
-        <View className="flex-row gap-3">
+        <View className="flex-row gap-3 my-2">
           {weather?.proximosDias.map((item, index) => (
             <View
               key={index}
