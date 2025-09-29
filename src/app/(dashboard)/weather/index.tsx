@@ -47,9 +47,9 @@ export default function Weather() {
 
   const {
     data: weather,
-    isLoading,
-    isError,
-    refetch,
+    // isLoading,
+    // isError,
+    // refetch,
   } = useWeatherCombined(latitude!, longitude!);
 
   const onRefresh = React.useCallback(() => {
@@ -123,10 +123,8 @@ export default function Weather() {
       >
         <WeatherInfoCard weather={weather} />
 
-        {/* Previsão Horária */}
         <HourlyForecast weather={weather} />
 
-        {/* Previsão Semanal */}
         {renderWeeklyForecast()}
       </ScrollView>
     </SafeAreaView>
