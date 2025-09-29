@@ -10,7 +10,7 @@ interface IWeatherInfoCardProps {
   weather: IWeatherData | undefined;
 }
 
-export interface WeatherMetricInfos {
+export interface IWeatherMetricInfos {
   temp: number;
   umidade: number;
   vento: number;
@@ -22,14 +22,14 @@ export interface WeatherMetricInfos {
   neve?: number;
 }
 
-export interface MetricCardInfosProps {
-  key: keyof WeatherMetricInfos;
+export interface IMetricCardInfosProps {
+  key: keyof IWeatherMetricInfos;
   iconName: keyof typeof Ionicons.glyphMap;
   label: string;
   undMetric: string;
 }
 
-const MetricCardInfos: MetricCardInfosProps[] = [
+const MetricCardInfos: IMetricCardInfosProps[] = [
   {
     key: "temp",
     iconName: "thermometer-outline",
@@ -69,7 +69,7 @@ const MetricCardInfos: MetricCardInfosProps[] = [
 ];
 
 export const WeatherInfoCard = ({ weather }: IWeatherInfoCardProps) => {
-  const weatherMetricInfos: WeatherMetricInfos = {
+  const weatherMetricInfos: IWeatherMetricInfos = {
     temp: weather?.atual?.temperatura || 0,
     umidade: weather?.atual?.umidade || 0,
     vento: weather?.atual?.vento || 0,
