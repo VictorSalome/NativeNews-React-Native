@@ -7,7 +7,7 @@ import {
 export function formatWeather(
   data: IFetchFiveDayForecastResponse | undefined,
 ): IWeatherData | null {
-  if (!data || !data.list) return null;
+  if (!data || !data.list || data.list.length === 0) return null;
 
   // Clima atual = primeiro item
   const agora = data.list[0];
@@ -44,6 +44,12 @@ export function formatWeather(
         previsaoMap[dia].temp_max,
         Math.round(item.main.temp_max),
       );
+
+      // Atualiza a descrição caso seja próximo do meio-dia
+      const hora = item.dt_txt.split(" ")[1].split(":")[0];
+      if (hora === "12") {
+        previsaoMap[dia].descricao = item.weather[0].description;
+      }
     }
   });
 
