@@ -1,19 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
-import { MetricCardInfosProps, WeatherMetricInfos } from "../WeatherInfoCard";
+import { IMetricCardInfosProps, IWeatherMetricInfos } from "../WeatherInfoCard";
 
 interface IWeatherMetricCardProps {
-  MetricCardInfos: MetricCardInfosProps[];
-  weatherMetricInfos: WeatherMetricInfos;
+  MetricCardInfos: IMetricCardInfosProps[];
+  weatherMetricInfos: IWeatherMetricInfos;
 }
 
 export const WeatherMetricCard = ({
   MetricCardInfos,
   weatherMetricInfos,
 }: IWeatherMetricCardProps) => {
-  console.log("weatherMetricInfos", weatherMetricInfos);
-
   return (
     <>
       {MetricCardInfos.map(({ key, iconName, label, undMetric }) => (
