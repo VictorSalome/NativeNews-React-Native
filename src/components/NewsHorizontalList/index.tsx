@@ -15,7 +15,7 @@ export const NewsHorizontalList = ({
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ paddingHorizontal: 4 }}
     >
-      <View className="flex-row gap-4">
+      <View className="flex-row gap-4 my-2">
         {articles?.map((item) => (
           <NewsCardHome
             key={item?.url}
