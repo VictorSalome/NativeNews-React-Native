@@ -117,6 +117,7 @@ export interface ICidade {
 }
 
 export interface IWeatherData {
+  previsao: IWeatherPrevisao[];
   cidade: ICidade;
   atual: IWeatherAtual;
   porHora: IWeatherTresHoras[];
