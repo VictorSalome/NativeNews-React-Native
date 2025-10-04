@@ -101,8 +101,17 @@ export const useWeatherCombined = (lat: number, lon: number) => {
         pais: forecast.city.country,
       };
 
-      return { atual, porHora, proximosDias, cidade };
+      return {
+        atual,
+        porHora,
+        proximosDias,
+        cidade,
+        previsao: proximosDias,
+      };
     },
-    staleTime: 2 * 60 * 1000,
+    enabled: !!(lat && lon), // Só executa se tiver coordenadas
+    staleTime: 1 * 60 * 1000, // 1 minuto (reduzido para facilitar refresh)
+    refetchOnWindowFocus: false,
+    retry: 3,
   });
 };
