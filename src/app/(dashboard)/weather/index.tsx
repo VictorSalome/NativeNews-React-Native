@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { DailyForecast } from "@/components/DailyForecast";
 import { HourlyForecast } from "@/components/HourlyForecast";
 import { LoadingIndicator } from "@/components/LoadingIndicator";
 import { WeatherInfoCard } from "@/components/WeatherInfoCard";
@@ -47,65 +48,57 @@ export default function Weather() {
 
   const {
     data: weather,
-    // isLoading,
-    // isError,
-    // refetch,
+    isLoading,
+    isError,
+    refetch,
   } = useWeatherCombined(latitude!, longitude!);
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-
-    setTimeout(() => {
+  const onRefresh = React.useCallback(async () => {
+    if (!latitude || !longitude) {
       setRefreshing(false);
-    }, 2000);
-  }, []);
+      return;
+    }
+
+    setRefreshing(true);
+    try {
+      await refetch();
+    } catch (error) {
+      console.error("Erro ao recarregar:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetch, latitude, longitude]);
 
   if (locationLoading) {
     return <LoadingIndicator />;
   }
 
-  const renderWeeklyForecast = () => {
-    if (!weather) return null;
+  if (isLoading) {
+    return <LoadingIndicator />;
+  }
 
+  if (isError) {
     return (
-      <View className="mt-6 px-4">
-        <Text className="text-xl font-bold text-text-base dark:text-text-base-dark mb-4">
-          Previsão para 5 Dias
+      <View className="flex-1 items-center justify-center px-6">
+        <Ionicons name="alert-circle" size={64} color="#EF4444" />
+        <Text className="mt-4 text-lg font-semibold text-red-600">
+          Não foi possível carregar o clima
         </Text>
-        <View className="bg-surface dark:bg-surface-dark rounded-2xl border border-border dark:border-border-dark overflow-hidden">
-          {weather?.proximosDias.map((item, index) => (
-            <View
-              key={item.descricao}
-              className={`flex-row items-center justify-between p-4 ${
-                index !== weather.proximosDias.length - 1
-                  ? "border-b border-border dark:border-border-dark"
-                  : ""
-              }`}
-            >
-              <View className="flex-1">
-                <Text className="text-base font-medium text-text-base dark:text-text-base-dark">
-                  {item.data}
-                </Text>
-              </View>
+        <Text className="mt-2 text-center text-sm text-gray-500">
+          Verifique sua conexão com a internet ou tente novamente mais tarde.
+        </Text>
 
-              <View className="flex-row items-center flex-1 justify-center">
-                {getWeatherIcon(item.descricao, 28)}
-              </View>
-
-              <View className="flex-1 flex-row justify-end items-center">
-                <Text className="text-base font-bold text-text-base dark:text-text-base-dark mr-2">
-                  {item.temp_max}°
-                </Text>
-                <Text className="text-base text-text-muted dark:text-text-muted-dark">
-                  {item.temp_min}°
-                </Text>
-              </View>
-            </View>
-          ))}
-        </View>
+        <Text
+          onPress={onRefresh}
+          accessibilityRole="button"
+          className="mt-6 px-4 py-2 rounded-full text-white font-medium"
+          style={{ backgroundColor: "#4FA6BB" }}
+        >
+          Tentar novamente
+        </Text>
       </View>
     );
-  };
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background dark:bg-background-dark">
@@ -125,7 +118,7 @@ export default function Weather() {
 
         <HourlyForecast weather={weather} />
 
-        {renderWeeklyForecast()}
+        <DailyForecast weather={weather} />
       </ScrollView>
     </SafeAreaView>
   );
