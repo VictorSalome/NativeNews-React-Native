@@ -9,20 +9,23 @@ export function formatWeather(
 ): IWeatherData | null {
   if (!data || !data.list || data.list.length === 0) return null;
 
-  // Clima atual = primeiro item
   const agora = data.list[0];
 
   const atual = {
     data: agora.dt_txt,
     temperatura: Math.round(agora.main.temp),
+    temperaturaMinima: Math.round(agora.main.temp_min),
     sensacao: Math.round(agora.main.feels_like),
     descricao: agora.weather[0].description,
     icone: agora.weather[0].icon,
     umidade: Math.round(agora.main.humidity),
     vento: Math.round(agora.wind.speed),
+    ventoDirecao: Math.round(agora.wind.deg ?? 0),
+    rajadas: Math.round(agora.wind.gust ?? 0),
+    pressao: Math.round(agora.main.pressure),
+    nebulosidade: Math.round(agora.clouds?.all ?? 0),
   };
 
-  // Agrupando previsões por dia
   const previsaoMap: Record<string, IWeatherPrevisao> = {};
 
   data.list.forEach((item) => {
@@ -30,6 +33,7 @@ export function formatWeather(
 
     if (!previsaoMap[dia]) {
       previsaoMap[dia] = {
+        icone: item.weather[0].icon,
         data: dia,
         temp_min: Math.round(item.main.temp_min),
         temp_max: Math.round(item.main.temp_max),
@@ -45,7 +49,6 @@ export function formatWeather(
         Math.round(item.main.temp_max),
       );
 
-      // Atualiza a descrição caso seja próximo do meio-dia
       const hora = item.dt_txt.split(" ")[1].split(":")[0];
       if (hora === "12") {
         previsaoMap[dia].descricao = item.weather[0].description;
@@ -53,15 +56,14 @@ export function formatWeather(
     }
   });
 
-  // Convertendo para array (só 5 dias)
   const previsao = Object.values(previsaoMap).slice(0, 5);
 
-  // Incluindo cidade
   const cidade = {
     nome: data.city.name,
+    pais: data.city.country,
     lat: data.city.coord.lat,
     lon: data.city.coord.lon,
   };
 
-  return { atual, previsao, cidade };
+  return { atual, previsao, cidade } as IWeatherData;
 }
