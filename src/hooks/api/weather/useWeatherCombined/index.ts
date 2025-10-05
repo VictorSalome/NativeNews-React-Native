@@ -109,8 +109,8 @@ export const useWeatherCombined = (lat: number, lon: number) => {
         previsao: proximosDias,
       };
     },
-    enabled: !!(lat && lon), // Só executa se tiver coordenadas
-    staleTime: 1 * 60 * 1000, // 1 minuto (reduzido para facilitar refresh)
+    enabled: !!(lat && lon),
+    staleTime: 1 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: 3,
   });
