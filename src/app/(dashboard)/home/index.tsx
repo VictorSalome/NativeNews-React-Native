@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import messaging from "@react-native-firebase/messaging";
 
 import { ErrorState } from "@/components/ErrorState";
 import { HomeHeader } from "@/components/HomeHeader";
@@ -44,6 +45,37 @@ export default function Home() {
   );
 
   const isLoadingMain = locationLoading || newsLoading || weatherLoading;
+
+  // const getTokenPushFirebase = async () => {
+  //   try {
+  //     // Request permissions for remote messages (iOS only, Android handles automatically)
+  //     await getMessaging().requestPermission();
+
+  //     // Get the device's FCM token
+  //     const token = await getMessaging().getToken();
+  //     console.log("FCM Token:", token);
+
+  //     // You would typically send this token to your backend server
+  //     // await sendTokenToYourBackend(token);
+  //   } catch (error) {
+  //     console.error("Error getting FCM token:", error);
+  //   }
+  // };
+
+  // getTokenPushFirebase();
+
+  async function requestUserPermission() {
+    const authStatus = await messaging().requestPermission();
+    const enabled =
+      authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+      authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+
+    if (enabled) {
+      console.log("Authorization status:", authStatus);
+    }
+  }
+
+  requestUserPermission();
 
   return isLoadingMain ? (
     <View
